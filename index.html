@@ -108,6 +108,23 @@ ol.steps{padding-left:20px;margin-bottom:12px}
 .lead{font-size:20px;margin-bottom:20px}
 summary{min-height:44px;display:flex;align-items:center;color:var(--pri);font-weight:600;cursor:pointer}
 pre{font-size:12.5px;line-height:1.5;overflow:auto;padding:12px;background:var(--card);border:1px solid var(--line);margin:8px 0;user-select:text}
+
+a.btn{text-decoration:none}
+.lnk{min-height:44px;color:var(--pri);font-weight:600;padding:0}
+.divi{height:200px;margin-bottom:12px;width:30px;writing-mode:vertical-rl;padding:9px 0;font:600 16px/30px "Barlow Condensed",sans-serif;background:var(--birch);color:#1c1609;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.spine+.divi{margin-left:6px}
+.grid h2{grid-column:1/-1;margin-top:6px}
+.gh{font:600 20px/1.2 "Barlow Condensed",sans-serif;padding:18px 0 6px}
+.arr{list-style:none;padding:0}.arr li:not(.gh){border-bottom:1px solid var(--line)}.arr label{display:grid;grid-template-columns:24px 32px 1fr;gap:10px;align-items:center;padding:8px 0;min-height:52px}.arr input{width:22px;height:22px;accent-color:var(--pri)}.arr b{font:600 22px "Barlow Condensed",sans-serif;text-align:right}.arr label>span{overflow-wrap:anywhere;min-width:0}
+.arr label:has(:checked)>span{opacity:.55}
+.pickbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:4px;background:var(--pri);color:var(--onpri);padding:4px 8px 4px 16px}.pickbar strong{flex:1}.pickbar button{min-height:46px;padding:0 9px;font-weight:600}.pickbar button:disabled{opacity:.5}
+.spine[aria-pressed=true]{transform:translateY(-10px);box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px var(--bg)}
+.grid button[aria-pressed=true] .cov,.item[aria-pressed=true] .cov{outline:4px solid var(--pri);outline-offset:1px}
+.stars{display:flex;margin-left:-9px}.stars button{width:46px;height:46px;padding:9px}.stars svg,.hz svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.stars [aria-pressed=true] svg{fill:var(--birch2);stroke:var(--birch2)}
+.tracks li:has(.hz){grid-template-columns:36px 1fr auto 44px;align-items:center;padding:0}.hz{width:44px;height:44px;padding:11px;color:var(--mute)}.hz[aria-pressed=true]{color:var(--bad)}.hz[aria-pressed=true] svg{fill:currentColor}
+.wv{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:8px;font-size:15px;max-height:420px;overflow:auto}
+.logrow .x:disabled{opacity:.35}
+nav button{position:relative}nav .dot1:after{content:"";position:absolute;top:9px;left:calc(50% + 11px);width:10px;height:10px;border-radius:50%;background:var(--bad)}
 </style></head><body><main></main>
 <button id="nowbar" hidden aria-label="Laufende Platte öffnen"></button><nav aria-label="Hauptmenü"><div>
 <button data-t="regal"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 4v16M9 4v16M13 4v16M16 5l4 14"/></svg>Regal</button>
@@ -116,7 +133,7 @@ pre{font-size:12.5px;line-height:1.5;overflow:auto;padding:12px;background:var(-
 <button data-t="hoeren"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 6a6 6 0 0 1 6 6"/></svg>Hören</button>
 <button data-t="mehr"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button>
 </div></nav><div id="toast" role="status" hidden></div><script>'use strict';
-const VERSION='1.3.0';
+const VERSION='1.4.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -128,8 +145,8 @@ let db,recs=[];
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('rille',1);r.onupgradeneeded=()=>r.result.createObjectStore('recs',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=fn=>new Promise((ok,no)=>{const t=db.transaction('recs','readwrite');fn(t.objectStore('recs'));t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error)});
 const loadAll=()=>new Promise((ok,no)=>{const r=db.transaction('recs').objectStore('recs').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function save(...rs){await tx(s=>rs.forEach(r=>s.put(r)));for(const r of rs){const i=recs.findIndex(x=>x.id===r.id);i<0?recs.push(r):recs[i]=r}}
-async function drop(id){const o=recs.find(r=>r.id===id);if(o?.plays.length){needle.base+=o.plays.reduce((a,p)=>a+(p.t>=needle.since?p.m:0),0)/60;saveNeedle()}if(now?.id===id){setNow(null);sleepOK();hook('stopped',o)}await tx(s=>s.delete(id));dropCover(id);recs=recs.filter(r=>r.id!==id)}
+async function save(...rs){if(rs.length)markDirty();await tx(s=>rs.forEach(r=>s.put(r)));for(const r of rs){const i=recs.findIndex(x=>x.id===r.id);i<0?recs.push(r):recs[i]=r}}
+async function drop(id){markDirty();const o=recs.find(r=>r.id===id);if(o?.plays.length){needle.base+=o.plays.reduce((a,p)=>a+(p.t>=needle.since?p.m:0),0)/60;saveNeedle()}if(now?.id===id){setNow(null);sleepOK();hook('stopped',o)}await tx(s=>s.delete(id));dropCover(id);recs=recs.filter(r=>r.id!==id)}
 const cfg={get:k=>{try{return localStorage.getItem('rille.'+k)||''}catch{return''}},set:(k,v)=>{try{v?localStorage.setItem('rille.'+k,v):localStorage.removeItem('rille.'+k)}catch{}}};
 /* ---------- Text und Farbe ---------- */
 const clean=n=>String(n||'').replace(/\s\(\d+\)(?=$|,|\s)/g,'').trim();
@@ -186,7 +203,7 @@ async function get(u,host,gap){
 }
 const dg=(p,q={})=>get('https://api.discogs.com'+p+'?'+new URLSearchParams({...q,token:cfg.get('token')}),'Discogs',window.GAP??1050);
 const mb=(p,q)=>get('https://musicbrainz.org/ws/2/'+p+'?'+new URLSearchParams({...q,fmt:'json'}),'MusicBrainz',window.GAP??1100);
-const blank=o=>({id:uid(),list:'s',artist:'',title:'',year:'',label:'',catno:'',format:'',country:'',genres:[],styles:[],thumb:'',cover:'',photo:'',plays:[],tags:[],lentTo:'',lentAt:'',barcode:'',discogsId:null,mbId:'',tracks:null,media:'',sleeve:'',price:'',bought:'',place:'',pos:'',est:'',estAt:'',chk:false,folder:'',notes:'',added:today(),...o});
+const blank=o=>({id:uid(),list:'s',artist:'',title:'',year:'',label:'',catno:'',format:'',country:'',genres:[],styles:[],thumb:'',cover:'',photo:'',plays:[],washes:[],favs:[],rating:0,wish:'',tags:[],lentTo:'',lentAt:'',barcode:'',discogsId:null,mbId:'',tracks:null,media:'',sleeve:'',price:'',bought:'',place:'',pos:'',est:'',estAt:'',chk:false,folder:'',notes:'',added:today(),...o});
 const fmt=f=>(f||[]).map(x=>[(+x.qty>1?x.qty+'× ':'')+x.name,...(x.descriptions||[]),x.text].filter(Boolean).join(', ')).join(' + ');
 const fromBasic=b=>({discogsId:b.id,artist:artistOf(b.artists),title:b.title||'',year:b.year?String(b.year):'',label:clean(b.labels?.[0]?.name),catno:b.labels?.[0]?.catno||'',format:fmt(b.formats),genres:b.genres||[],styles:b.styles||[],...(url(b.thumb)&&{thumb:b.thumb}),...(url(b.cover_image)&&{cover:b.cover_image})});
 const fromRelease=d=>{const im=(d.images||[]).find(i=>i.type==='primary')||d.images?.[0];return{...fromBasic(d),country:d.country||'',thumb:url(d.thumb)||url(im?.uri150),cover:url(im?.uri)||url(d.thumb),tracks:(d.tracklist||[]).map(t=>({p:t.position||'',t:t.title,d:t.duration||'',h:t.type_==='heading'}))}};
@@ -225,7 +242,7 @@ const twice=(b,t,fn)=>{let armed;b.onclick=()=>{if(armed){fn();return}armed=1;co
 /* ---------- Ansichten ---------- */
 let tab='regal';const ui={q:'',sort:cfg.get('sort')||'artist',view:cfg.get('view')||'spine',genre:'',dec:'',place:'',folder:'',tag:'',lent:''};
 const views={regal:()=>shelf('s'),wunsch:()=>shelf('w'),scan:scanView,hoeren:()=>listenView(),mehr:moreView};
-function go(t){stopCam();tab=t;$$('nav button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));views[t]();scrollTo(0,0)}
+function go(t){pick=null;stopCam();tab=t;$$('nav button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));views[t]();scrollTo(0,0)}
 const dec=r=>r.year?r.year.slice(0,3)+'0er':'';
 const uniq=(l,f)=>[...new Set(l.flatMap(f).filter(Boolean))].sort(cmp);
 const sel=(id,label,vals,cur)=>vals.length?`<select id="${id}" aria-label="${label}"><option value="">${label}: alle</option>${vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}</select>`:'';
@@ -233,7 +250,7 @@ function filtered(l){
   const w=ui.q.toLowerCase().split(/\s+/).filter(Boolean);
   l=l.filter(r=>{const t=[r.artist,r.title,r.label,r.catno,r.year,r.place,r.folder,r.notes,r.barcode,r.lentTo,...r.tags,...r.genres,...r.styles,...(r.tracks||[]).map(t=>t.t)].join(' ').toLowerCase();return w.every(x=>t.includes(x))&&(!ui.genre||r.genres.includes(ui.genre))&&(!ui.dec||dec(r)===ui.dec)&&(!ui.place||r.place===ui.place)&&(!ui.folder||r.folder===ui.folder)&&(!ui.tag||r.tags.includes(ui.tag))&&(!ui.lent||!!r.lentTo===(ui.lent==='Verliehen'))});
   const A=(a,b)=>cmp(sortKey(a.artist),sortKey(b.artist))||(a.year||'9').localeCompare(b.year||'9')||cmp(a.title,b.title);
-  return l.sort({artist:A,title:(a,b)=>cmp(sortKey(a.title),sortKey(b.title)),year:(a,b)=>(a.year||'9999').localeCompare(b.year||'9999')||A(a,b),added:(a,b)=>(b.added||'').localeCompare(a.added||'')||A(a,b),place:(a,b)=>!a.place-!b.place||cmp(a.place||'',b.place||'')||(+a.pos||1e9)-(+b.pos||1e9)||A(a,b)}[ui.sort]);
+  return l.sort({artist:A,title:(a,b)=>cmp(sortKey(a.title),sortKey(b.title)),year:(a,b)=>(a.year||'9999').localeCompare(b.year||'9999')||A(a,b),added:(a,b)=>(b.added||'').localeCompare(a.added||'')||A(a,b),place:(a,b)=>!a.place-!b.place||cmp(a.place||'',b.place||'')||(+a.pos||1e9)-(+b.pos||1e9)||A(a,b),genre:ui.sort==='genre'?byGenre():A,rating:(a,b)=>b.rating-a.rating||A(a,b)}[ui.sort]||A);
 }
 function shelf(list){
   const all=recs.filter(r=>r.list===list),name=list==='s'?'Regal':'Wunschliste';
@@ -243,18 +260,25 @@ function shelf(list){
   for(const k in o)if(!o[k].includes(ui[k]))ui[k]='';
   $('main').innerHTML=`<div class="page" style="padding-bottom:12px"><div class="head"><h1>${name}</h1><span class="mute" id="cnt"></span></div>
   <input id="q" type="search" placeholder="Künstler, Titel, Song, Label …" aria-label="Durchsuchen" value="${esc(ui.q)}">
-  <div class="tools"><select id="sort" aria-label="Sortieren">${[['artist','Nach Künstler'],['title','Nach Titel'],['year','Nach Jahr'],['added','Neueste zuerst'],['place','Nach Regalplatz']].map(([v,t])=>`<option value="${v}"${ui.sort===v?' selected':''}>${t}</option>`).join('')}</select>
+  <div class="tools"><select id="sort" aria-label="Sortieren">${[['artist','Nach Künstler'],['title','Nach Titel'],['year','Nach Jahr'],['added','Neueste zuerst'],['place','Nach Regalplatz'],['genre','Nach Genre'],['rating','Beste zuerst']].map(([v,t])=>`<option value="${v}"${ui.sort===v?' selected':''}>${t}</option>`).join('')}</select>
   <div class="seg">${[['spine','Rücken'],['grid','Cover'],['list','Liste']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${ui.view===v}">${t}</button>`).join('')}</div>
-  ${sel('genre','Genre',o.genre,ui.genre)}${sel('dec','Jahrzehnt',o.dec,ui.dec)}${sel('place','Regalplatz',o.place,ui.place)}${sel('folder','Ordner',o.folder,ui.folder)}${sel('tag','Stimmung',o.tag,ui.tag)}${sel('lent','Verleih',o.lent,ui.lent)}</div></div><div id="out"></div>`;
+  ${sel('genre','Genre',o.genre,ui.genre)}${sel('dec','Jahrzehnt',o.dec,ui.dec)}${sel('place','Regalplatz',o.place,ui.place)}${sel('folder','Ordner',o.folder,ui.folder)}${sel('tag','Stimmung',o.tag,ui.tag)}${sel('lent','Verleih',o.lent,ui.lent)}</div><div class="row" id="gx" style="margin-top:8px"${ui.sort==='genre'?'':' hidden'}><button class="btn sec" id="go1">Genres ordnen</button>${list==='s'?'<button class="btn sec" id="go2">Fach so einräumen</button>':''}</div>${list==='w'?`<div class="row" style="margin-top:8px"><button class="btn" id="ws">Wunschliste teilen</button><button class="btn sec" id="wp">Preise prüfen</button></div><div id="p6" aria-live="polite">${hits().size?`<p class="note">${hits().size===1?'Eine Platte liegt':hits().size+' Platten liegen'} unter deinem Wunschpreis.</p>`:''}</div>`:''}${pick?'':'<button class="lnk" id="mp">Mehrere auswählen</button>'}${list==='s'&&backupDue()?'<div class="note" id="bk"><p>Deine letzten Änderungen sind noch nicht gesichert.</p><div class="row" style="margin-top:10px"><button class="btn" id="bk1">Jetzt sichern</button><button class="btn sec" id="bk2">Später</button></div></div>':''}</div><div id="out"></div>`;
   const draw=()=>{const l=filtered(all.slice());$('#cnt').textContent=l.length===all.length?`${all.length} ${all.length===1?'Platte':'Platten'}`:`${l.length} von ${all.length}`;
-    $('#out').innerHTML=!l.length?`<div class="page"><p>Keine Platte passt dazu.</p></div>`:ui.view==='spine'?`<div class="shelf">${l.map(r=>`<button class="spine${/^([2-9]|\d\d)×/.test(r.format)?' w2':''}" style="${color(r)}" data-id="${r.id}" aria-label="${esc(r.artist+', '+r.title)}"><b>${esc(r.artist)}</b> ${esc(r.title)}</button>`).join('')}</div>`:ui.view==='grid'?`<div class="grid">${l.map(r=>`<button data-id="${r.id}">${cover(r)}<strong>${esc(r.title)}</strong><span class="mute">${esc(r.artist)}</span></button>`).join('')}</div>`:`<ul class="list" style="padding:0 16px">${l.map(r=>`<li>${item(r)}</li>`).join('')}</ul>`;};
+    const gm=ui.sort==='genre'&&l.length?genreMap():null;let g=null;const div=(r,f)=>{if(!gm)return'';const m=gm(r).main;if(m===g)return'';g=m;return f(esc(gname(m)))},on=r=>pick?` aria-pressed="${pick.has(r.id)}"`:'';
+    $('#out').innerHTML=(pick?`<div class="pickbar"><strong>${pick.size} ausgewählt</strong><button id="pa">Alle</button><button id="pe"${pick.size?'':' disabled'}>Bearbeiten</button><button id="px">Fertig</button></div>`:'')+(!l.length?`<div class="page"><p>Keine Platte passt dazu.</p></div>`:ui.view==='spine'?`<div class="shelf">${l.map(r=>div(r,t=>`<span class="divi">${t}</span>`)+`<button class="spine${/^([2-9]|\d\d)×/.test(r.format)?' w2':''}" style="${color(r)}" data-id="${r.id}"${on(r)} aria-label="${esc(r.artist+', '+r.title)}"><b>${esc(r.artist)}</b> ${esc(r.title)}</button>`).join('')}</div>`:ui.view==='grid'?`<div class="grid">${l.map(r=>div(r,t=>`<h2>${t}</h2>`)+`<button data-id="${r.id}"${on(r)}>${cover(r)}<strong>${esc(r.title)}</strong><span class="mute">${esc(r.artist)}</span></button>`).join('')}</div>`:`<ul class="list" style="padding:0 16px">${l.map(r=>div(r,t=>`<li class="gh">${t}</li>`)+`<li>${item(r).replace('<button class="item"','<button class="item"'+on(r))}</li>`).join('')}</ul>`);
+    if(pick){$('#pa').onclick=()=>{l.every(r=>pick.has(r.id))?pick.clear():l.forEach(r=>pick.add(r.id));draw()};$('#pe').onclick=bulkSheet;$('#px').onclick=()=>{pick=null;views[tab]()}}};
+  shelf.toggle=id=>{pick.has(id)?pick.delete(id):pick.add(id);draw()};
+  $('#go1').onclick=orderSheet;if($('#go2'))$('#go2').onclick=arrangeSheet;if($('#mp'))$('#mp').onclick=()=>{pick=new Set();shelf(list)};
+  if($('#bk')){$('#bk1').onclick=()=>{doBackup();$('#bk').remove();toast('Sicherung liegt in deinen Downloads')};$('#bk2').onclick=()=>{cfg.set('snooze',String(Date.now()+3*DAY));$('#bk').remove()}}
+  if($('#ws'))$('#ws').onclick=shareSheet;
+  if($('#wp'))$('#wp').onclick=async()=>{const m=(t,e)=>{if($('#p6'))$('#p6').innerHTML=`<p class="note${e?' err':''}">${esc(t)}</p>`};if(!cfg.get('token'))return m('Dafür brauchst du den Discogs-Token (unter „Mehr“).');if(!wished().length)return m('Trag zuerst bei einer Platte deinen Wunschpreis ein.');m('Preise werden geprüft …');try{const n=await checkWishes((a,b,x)=>m(x));if(n===null)return m('Die Prüfung läuft schon.');if(tab==='wunsch'&&!stack.length){views.wunsch();if(!n)m('Zurzeit liegt keine Platte unter deinem Wunschpreis.')}}catch(e){m(e.message,1)}};
   draw();$('#q').oninput=e=>{ui.q=e.target.value;draw()};
-  for(const k of['sort','genre','dec','place','folder','tag','lent'])if($('#'+k))$('#'+k).onchange=e=>{ui[k]=e.target.value;if(k==='sort')cfg.set('sort',ui.sort);draw()};
+  for(const k of['sort','genre','dec','place','folder','tag','lent'])if($('#'+k))$('#'+k).onchange=e=>{ui[k]=e.target.value;if(k==='sort'){cfg.set('sort',ui.sort);$('#gx').hidden=ui.sort!=='genre'}draw()};
   $$('[data-v]').forEach(b=>b.onclick=()=>{ui.view=b.dataset.v;cfg.set('view',ui.view);$$('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 }
-const item=(r,i,tag)=>`<button class="item" ${i===undefined?`data-id="${r.id}"`:`data-i="${i}"`}>${cover(r)}<div><strong>${esc(r.title)}</strong>${esc(r.artist)}<div class="mute small">${meta(r)}</div>${i!==undefined?`<div class="mute small">${esc(r.format)}</div>`:''}${i===undefined&&r.lentTo?`<span class="tag o">Verliehen an ${esc(r.lentTo)}</span>`:''}${tag?`<span class="tag${tag==='Hast du schon'?'':' o'}">${tag}</span>`:''}</div></button>`;
-document.addEventListener('click',e=>{const a=e.target.closest('[data-id]');if(a)return detail(a.dataset.id);const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
-const tracksHTML=t=>t?.length?`<h2>Trackliste</h2><ol class="tracks">${t.map(x=>x.h?`<li class="h">${esc(x.t)}</li>`:`<li><span class="mute">${esc(x.p)}</span><span>${esc(x.t)}</span><span class="mute">${esc(x.d)}</span></li>`).join('')}</ol>`:'';
+const item=(r,i,tag)=>`<button class="item" ${i===undefined?`data-id="${r.id}"`:`data-i="${i}"`}>${cover(r)}<div><strong>${esc(r.title)}</strong>${esc(r.artist)}<div class="mute small">${meta(r)}</div>${i!==undefined?`<div class="mute small">${esc(r.format)}</div>`:''}${i===undefined&&r.rating?`<span class="small" aria-label="${r.rating} von 5 Sternen">${'★'.repeat(r.rating)}</span> `:''}${i===undefined&&r.list==='w'&&r.wish?`<span class="tag${hits().has(r.id)?'':' o'}">${hits().has(r.id)?'Unter Wunschpreis':'Wunschpreis'} ${esc(r.wish)} €</span>`:''}${i===undefined&&r.lentTo?`<span class="tag o">Verliehen an ${esc(r.lentTo)}</span>`:''}${tag?`<span class="tag${tag==='Hast du schon'?'':' o'}">${tag}</span>`:''}</div></button>`;
+document.addEventListener('click',e=>{const a=e.target.closest('[data-id]');if(a)return pick&&a.closest('#out')?shelf.toggle(a.dataset.id):detail(a.dataset.id);const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+const tracksHTML=(t,r)=>t?.length?`<h2>Trackliste</h2><ol class="tracks">${t.map((x,i)=>x.h?`<li class="h">${esc(x.t)}</li>`:`<li><span class="mute">${esc(x.p)}</span><span>${esc(x.t)}</span><span class="mute">${esc(x.d)}</span>${r?`<button type="button" class="hz" data-fv="${i}" aria-pressed="${r.favs.includes(fk(x))}" aria-label="${esc(x.t)} als Lieblingssong"><svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/></svg></button>`:''}</li>`).join('')}</ol>`:'';
 const heroHTML=r=>`<div class="hero">${cover(r,1)}<div><h2>${esc(r.title)}</h2><p>${esc(r.artist)}</p></div></div>`;
 const facts=r=>{const f=[['Jahr',r.year],['Land',r.country],['Label',r.label],['Katalognr.',r.catno],['Format',r.format],['Genre',[...r.genres,...r.styles].join(', ')],['Barcode',r.barcode],['Ordner',r.folder],['Schätzwert',r.est&&r.est+' €'+(r.estAt?' ('+new Date(r.estAt).toLocaleDateString('de-DE')+')':'')]].filter(x=>x[1]);return`<dl>${f.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`};
 const opts=(o,c)=>`<option value="">Keine Angabe</option>`+Object.entries(o).map(([k,v])=>`<option value="${k}"${k===c?' selected':''}>${v}</option>`).join('');
@@ -263,13 +287,13 @@ const read=(el,r)=>{$$('[name]',el).forEach(i=>r[i.name]=i.name==='tags'?splitTa
 async function detail(id){
   const r=recs.find(x=>x.id===id);if(!r)return;
   const y=scrollY,el=sheet('',()=>{if(tab==='scan')return;views[tab]();scrollTo(0,y)});
-  const draw=()=>{el.innerHTML=`${heroHTML(r)}${r.list==='s'?`<button class="btn wide" id="on">${now?.id===r.id?'Läuft gerade, Timer öffnen':'Auflegen'}</button><p class="mute small" style="margin:8px 0 18px">${r.plays.length?`${r.plays.length}-mal gehört, zuletzt am ${day(lastPlay(r))}`:'Noch nicht im Hörtagebuch'}</p>`:''}${facts(r)}${r.list==='w'?`<button class="btn wide" id="buy" style="margin-bottom:20px">Gekauft, ins Regal stellen</button>`:''}
-    <form>${own(r)}${r.list==='s'?`<div class="two"><label class="field"><span>Verliehen an</span><input name="lentTo" value="${esc(r.lentTo)}"></label><label class="field"><span>Verliehen seit</span><input name="lentAt" type="date" value="${esc(r.lentAt)}"></label></div>`:''}<button class="btn wide">Änderungen speichern</button></form><div style="height:26px"></div>${tracksHTML(r.tracks)}<div id="st"></div>
+  const draw=()=>{el.innerHTML=`${heroHTML(r)}${r.list==='s'?`<button class="btn wide" id="on">${now?.id===r.id?'Läuft gerade, Timer öffnen':'Auflegen'}</button><p class="mute small" style="margin:8px 0 18px">${r.plays.length?`${r.plays.length}-mal gehört, zuletzt am ${day(lastPlay(r))}`:'Noch nicht im Hörtagebuch'}. ${r.washes.length?'Zuletzt gewaschen am '+day(Date.parse(r.washes.slice().sort().pop()+'T12:00')):'Noch nie gewaschen'}.</p>${starHTML(r)}<div class="row" style="margin:14px 0 18px"><button class="btn sec" id="wa">Heute gewaschen</button><a class="btn sec" href="${esc(spotify(r))}" target="_blank" rel="noopener">In Spotify suchen</a></div>`:`<div style="margin-bottom:14px"><a class="btn sec wide" href="${esc(spotify(r))}" target="_blank" rel="noopener">In Spotify suchen</a></div>`}${facts(r)}${r.list==='w'?`<button class="btn wide" id="buy" style="margin-bottom:20px">Gekauft, ins Regal stellen</button>`:''}
+    <form>${own(r)}${r.list==='s'?`<div class="two"><label class="field"><span>Verliehen an</span><input name="lentTo" value="${esc(r.lentTo)}"></label><label class="field"><span>Verliehen seit</span><input name="lentAt" type="date" value="${esc(r.lentAt)}"></label></div>`:`<label class="field"><span>Wunschpreis in € (ohne Versand)</span><input name="wish" inputmode="decimal" value="${esc(r.wish)}"></label>`}<button class="btn wide">Änderungen speichern</button></form><div style="height:18px"></div>${r.list==='s'?playsHTML(r):''}<div style="height:18px"></div>${tracksHTML(r.tracks,r)}<div id="st"></div>
     ${r.discogsId?`<p style="margin-bottom:16px"><a href="https://www.discogs.com/release/${+r.discogsId}" target="_blank" rel="noopener">Auf Discogs ansehen</a></p>`:''}
     <div id="pr"></div><div class="row" style="margin-bottom:10px">${r.discogsId?'<button class="btn sec" id="prb">Preis prüfen</button>':''}${'NDEFReader'in window&&r.list==='s'?'<button class="btn sec" id="nfc">NFC-Sticker beschreiben</button>':''}</div><div class="row"><button class="btn sec" id="edit">Angaben bearbeiten</button><button class="btn bad" id="del">Entfernen</button></div>`;
     $('form',el).onsubmit=async e=>{e.preventDefault();read(e.target,r);if(r.lentTo&&!r.lentAt)r.lentAt=today();if(!r.lentTo)r.lentAt='';await save(r);toast('Änderungen gespeichert');history.back()};
     if(r.list==='w')$('#buy',el).onclick=async()=>{read($('form',el),r);r.list='s';r.added=today();r.bought=r.bought||today();await save(r);toast('Steht jetzt im Regal');history.back()};
-    if($('#on',el))$('#on',el).onclick=async()=>{read($('form',el),r);await putOn(r);draw()};if($('#prb',el))$('#prb',el).onclick=()=>price(r,$('#pr',el));if($('#nfc',el))$('#nfc',el).onclick=e=>nfc(r,e.currentTarget);
+    extrasInit(r,el,draw);if($('#on',el))$('#on',el).onclick=async()=>{read($('form',el),r);await putOn(r);draw()};if($('#prb',el))$('#prb',el).onclick=()=>price(r,$('#pr',el));if($('#nfc',el))$('#nfc',el).onclick=e=>nfc(r,e.currentTarget);
     twice($('#del',el),'Wirklich entfernen?',async()=>{await drop(r.id);toast('Entfernt');history.back()});
     $('#edit',el).onclick=()=>manual(r,draw)};
   draw();
@@ -278,7 +302,7 @@ async function detail(id){
     catch(e){if($('#st',el))$('#st',el).innerHTML=`<p class="note">${esc(e.message)}</p>`}}
 }
 // leere Felder füllen, eigene Einträge nie überschreiben; Bild-Links immer auffrischen
-function merge(r,d){for(const k in d){const v=d[k];if(k==='thumb'||k==='cover'){if(v)r[k]=v}else if((k==='est'||k==='estAt'||(k==='format'&&/^Vinyl \d+"$/.test(r.format)))&&v)r[k]=v;else if(r[k]==null||r[k]===''||(Array.isArray(r[k])&&!r[k].length)){if(v!=null)r[k]=v}}return r}
+function merge(r,d){for(const k in d){const v=d[k];if(k==='thumb'||k==='cover'){if(v)r[k]=v}else if((k==='est'||k==='estAt'||(k==='format'&&/^Vinyl \d+"$/.test(r.format)))&&v)r[k]=v;else if(r[k]==null||r[k]===''||(k==='rating'&&!r[k])||(Array.isArray(r[k])&&!r[k].length)){if(v!=null)r[k]=v}}return r}
 function manual(r,after){
   const neu=!recs.includes(r);const f=(n,l,x='')=>`<label class="field"><span>${l}</span><input name="${n}" value="${esc(r[n])}" ${x}></label>`;
   const el=sheet(`<h1 style="margin-bottom:16px">${neu?'Platte eintragen':'Angaben bearbeiten'}</h1><form>${f('artist','Künstler','required')}${f('title','Titel','required')}<div class="two">${f('year','Jahr','inputmode="numeric" pattern="\\d{4}" title="Vier Ziffern, z. B. 1977"')}${f('country','Land')}${f('label','Label')}${f('catno','Katalognummer')}</div>${f('format','Format','placeholder="z. B. LP"')}${f('barcode','Barcode','inputmode="numeric"')}<label class="field"><span>Genre (mit Komma trennen)</span><input id="ge" value="${esc(r.genres.join(', '))}"></label><label class="field"><span>Eigenes Coverfoto</span><input type="file" accept="image/*" id="ph"></label>${neu?own(r):''}<div class="row"><button class="btn">${neu?'Ins Regal stellen':'Speichern'}</button>${neu?'<button class="btn sec" value="w">Auf die Wunschliste</button>':''}</div></form>`,after);
@@ -340,7 +364,7 @@ async function startCam(){
 }
 /* ---------- Hören: Tagebuch, Timer, Nadel, Home Assistant ---------- */
 const jget=(k,d)=>{try{return JSON.parse(cfg.get(k))||d}catch{return d}};
-const normRec=r=>{for(const k of['plays','tags'])if(!Array.isArray(r[k]))r[k]=[];r.plays=r.plays.filter(p=>p&&+p.t).map(p=>({t:+p.t,m:+p.m||40}));r.tags=r.tags.map(String);r.lentTo=String(r.lentTo||'');r.lentAt=String(r.lentAt||'');return r};
+const normRec=r=>{for(const k of['plays','tags','washes','favs'])if(!Array.isArray(r[k]))r[k]=[];r.plays=r.plays.filter(p=>p&&+p.t).map(p=>({t:+p.t,m:+p.m||40}));r.tags=r.tags.map(String);r.favs=r.favs.map(String);r.washes=r.washes.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d));r.rating=Math.min(5,Math.max(0,Math.round(+r.rating||0)));r.wish=String(r.wish||'');r.lentTo=String(r.lentTo||'');r.lentAt=String(r.lentAt||'');return r};
 const day=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
 const num=(n,d=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:d});
 const lastPlay=r=>r.plays.reduce((a,p)=>Math.max(a,p.t),0);
@@ -406,12 +430,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(
 const splitTags=s=>[...new Set(s.split(',').map(x=>x.trim()).filter(Boolean))];
 /* Preis: nur anzeigen, nicht speichern */
 async function price(r,box){
-  if(!cfg.get('token')){box.innerHTML='<p class="note">Für den Preis brauchst du den Discogs-Token (unter „Mehr“).</p>';return}
+  const link=`<a class="btn wide" style="margin-bottom:12px" href="${offers(r)}" target="_blank" rel="noopener">Angebote bei Discogs ansehen</a>`;
+  if(!cfg.get('token')){box.innerHTML='<p class="note">Für den Preis brauchst du den Discogs-Token (unter „Mehr“).</p>'+link;return}
   box.innerHTML='<p class="note">Preis wird geholt …</p>';
   try{const d=await dg('/marketplace/stats/'+r.discogsId,{curr_abbr:'EUR'}),p=d.lowest_price;let t;
     if(!p||!d.num_for_sale)t='Zurzeit bietet niemand diese Pressung an.';
     else t=`Ab ${p.value.toLocaleString('de-DE',{style:'currency',currency:p.currency||'EUR'})}, ${d.num_for_sale} ${d.num_for_sale===1?'Angebot':'Angebote'}. Der Zustand ist nicht berücksichtigt, Versand kommt dazu.`;
-    box.innerHTML=`<p class="note">${esc(t)}</p>`}catch(e){box.innerHTML=`<p class="note err">${esc(e.message)}</p>`}
+    box.innerHTML=`<p class="note">${esc(t)}</p>`+(d.num_for_sale?link:'')}catch(e){box.innerHTML=`<p class="note err">${esc(e.message)}</p>`+link}
 }
 async function nfc(r,b){
   const o=b.textContent;b.disabled=true;b.textContent='Sticker ans Handy halten …';const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
@@ -420,24 +445,26 @@ async function nfc(r,b){
   clearTimeout(t);if(b.isConnected){b.disabled=false;b.textContent=o}
 }
 /* ---------- Ansicht Hören ---------- */
-let rnd={g:'',d:'',t:'',dust:false,id:''};
+let rnd={g:'',d:'',t:'',dust:false,fav:true,id:''};
 const seen=r=>lastPlay(r)||(r.added?Date.parse(r.added):0)||0;
 const DUST=183*864e5;
 const dusty=()=>recs.filter(r=>r.list==='s'&&!r.lentTo&&Date.now()-seen(r)>DUST).sort((a,b)=>seen(a)-seen(b));
+const draw1=l=>{const w=l.map(r=>rnd.fav?[2,.5,1,2,4,6][r.rating]:1);let x=Math.random()*w.reduce((a,b)=>a+b,0);return l[w.findIndex(v=>(x-=v)<0)]||l[0]};
 function listenView(){
   const all=recs.filter(r=>r.list==='s'&&!r.lentTo);
   if(!all.length)return $('main').innerHTML=`<div class="page"><h1>Hören</h1><div class="empty"><p>Sobald Platten im Regal stehen, schlägt dir diese Seite etwas zum Auflegen vor.</p><button class="btn" data-go="scan">Platte scannen</button></div></div>`;
   const G=uniq(all,r=>r.genres),D=uniq(all,dec),T=uniq(all,r=>r.tags);if(!G.includes(rnd.g))rnd.g='';if(!D.includes(rnd.d))rnd.d='';if(!T.includes(rnd.t))rnd.t='';
   const du=dusty(),log=recs.flatMap(r=>r.plays.map(p=>({r,p}))).sort((a,b)=>b.p.t-a.p.t);
-  $('main').innerHTML=`<div class="page"><h1 style="margin-bottom:12px">Hören</h1><section><h2 style="margin-bottom:8px">Zufallsplatte</h2><div class="tools">${sel('g','Genre',G,rnd.g)}${sel('d','Jahrzehnt',D,rnd.d)}${sel('t','Stimmung',T,rnd.t)}</div><label class="check"><input type="checkbox" id="du"${rnd.dust?' checked':''}> Nur lange nicht gehört</label><div class="pick" id="p"></div></section>
+  $('main').innerHTML=`<div class="page"><h1 style="margin-bottom:12px">Hören</h1><section><h2 style="margin-bottom:8px">Zufallsplatte</h2><div class="tools">${sel('g','Genre',G,rnd.g)}${sel('d','Jahrzehnt',D,rnd.d)}${sel('t','Stimmung',T,rnd.t)}</div><label class="check"><input type="checkbox" id="du"${rnd.dust?' checked':''}> Nur lange nicht gehört</label>${all.some(r=>r.rating)?`<label class="check"><input type="checkbox" id="fa"${rnd.fav?' checked':''}> Gut bewertete bevorzugen</label>`:''}<div class="pick" id="p"></div></section>
   <section class="b" style="margin-top:26px"><h2>Staubfänger</h2>${du.length?`<p class="mute small">Seit über einem halben Jahr nicht aufgelegt</p><ul class="list">${du.slice(0,5).map(r=>`<li>${item(r)}<p class="mute small" style="margin:-4px 0 10px 74px">${lastPlay(r)?'Zuletzt am '+day(lastPlay(r)):'Noch nie eingetragen'}</p></li>`).join('')}</ul>`:'<p>Keine. Alle Platten wurden im letzten halben Jahr gehört oder sind neu.</p>'}</section>
+  ${(f=>f.length?`<section class="b"><h2>Lieblingssongs</h2><ul class="list">${f.slice(0,30).map(x=>`<li class="logrow"><button data-id="${x.r.id}"><strong>${esc(x.t.t)}</strong><br><span class="mute small">${esc(x.r.artist)}, ${esc(x.r.title)}${x.t.p?', '+esc(x.t.p):''}</span></button></li>`).join('')}</ul></section>`:'')(all.flatMap(r=>(r.tracks||[]).filter(t=>r.favs.includes(fk(t))).map(t=>({r,t}))))}
   <section class="b"><h2>Hörtagebuch</h2>${log.length?`<button class="btn sec wide" id="yr" style="margin:4px 0 8px">Jahresrückblick ansehen</button><ul class="list" id="log">${log.slice(0,15).map(x=>`<li class="logrow"><button data-id="${x.r.id}"><strong>${esc(x.r.title)}</strong> <span>${esc(x.r.artist)}</span><br><span class="mute small">${day(x.p.t)}, ${new Date(x.p.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span></button><button class="x" data-r="${x.r.id}" data-t0="${x.p.t}" aria-label="Eintrag löschen">Löschen</button></li>`).join('')}</ul>`:'<p>Tippe bei einer Platte auf „Auflegen“. Dann steht sie hier.</p>'}</section></div>`;
   const pool=()=>all.filter(r=>(!rnd.g||r.genres.includes(rnd.g))&&(!rnd.d||dec(r)===rnd.d)&&(!rnd.t||r.tags.includes(rnd.t))&&(!rnd.dust||Date.now()-seen(r)>DUST));
   const show=()=>{const l0=pool(),r=l0.find(x=>x.id===rnd.id);$('#p').innerHTML=(r?`<button data-id="${r.id}" aria-label="${esc(r.title)} öffnen" class="stage" style="${color(r)}"><span class="disc"></span>${cover(r,1)}</button><div><h2>${esc(r.title)}</h2><p>${esc(r.artist)}</p><p class="mute">${esc([r.year,r.place,r.place&&r.pos&&'Position '+r.pos].filter(Boolean).join(', '))}</p></div><button class="btn wide" id="on">Auflegen</button>`:'')+(l0.length?`<button class="btn wide${r?' sec':''}" id="draw">${r?'Andere Platte ziehen':'Platte ziehen'}</button>`:'<p>Keine Platte passt zu dieser Auswahl.</p>');
     if($('#on'))$('#on').onclick=()=>putOn(r);
-    if($('#draw'))$('#draw').onclick=()=>{let l=pool();if(l.length>1)l=l.filter(x=>x.id!==rnd.id);rnd.id=l[Math.floor(Math.random()*l.length)].id;show()}};
+    if($('#draw'))$('#draw').onclick=()=>{let l=pool();if(l.length>1)l=l.filter(x=>x.id!==rnd.id);rnd.id=draw1(l).id;show()}};
   for(const k of['g','d','t'])if($('#'+k))$('#'+k).onchange=e=>{rnd[k]=e.target.value;show()};
-  $('#du').onchange=e=>{rnd.dust=e.target.checked;show()};show();
+  if($('#fa'))$('#fa').onchange=e=>{rnd.fav=e.target.checked};$('#du').onchange=e=>{rnd.dust=e.target.checked;show()};show();
   if($('#yr'))$('#yr').onclick=()=>yearSheet(new Date().getFullYear());
   $$('.x').forEach(b=>twice(b,'Sicher?',async()=>{const r=recs.find(x=>x.id===b.dataset.r);r.plays=r.plays.filter(p=>p.t!==+b.dataset.t0);await save(r);const y=scrollY;listenView();scrollTo(0,y)}));
 }
@@ -500,6 +527,7 @@ content: >
 function plusHTML(){
   const L=recs.filter(r=>r.lentTo),h=needleMin()/60,ha=cfg.get('ha');
   return`<section class="b"><h2>Verliehen</h2>${L.length?`<ul class="list">${L.map(r=>`<li class="logrow"><button data-id="${r.id}"><strong>${esc(r.title)}</strong><br><span class="mute small">An ${esc(r.lentTo)}${r.lentAt?', seit '+day(r.lentAt):''}</span></button><button class="x" data-back1="${r.id}">Zurück da</button></li>`).join('')}</ul>`:'<p>Alle Platten sind da. Zum Verleihen trägst du bei einer Platte ein, wer sie hat.</p>'}</section>
+  ${(S=>S.length?`<section class="b"><h2>Waschen</h2><p>${S.filter(r=>r.washes.length).length} von ${S.length} Platten sind schon mal gewaschen.</p>${(l=>l.length?`<p class="mute small">Am häufigsten gehört seit der letzten Wäsche</p><ul class="list">${l.map(r=>`<li class="logrow"><button data-id="${r.id}"><strong>${esc(r.title)}</strong><br><span class="mute small">${sinceWash(r)}-mal gehört, ${r.washes.length?'gewaschen am '+day(Date.parse(r.washes.slice().sort().pop()+'T12:00')):'noch nie gewaschen'}</span></button></li>`).join('')}</ul>`:'')(S.filter(sinceWash).sort((a,b)=>sinceWash(b)-sinceWash(a)).slice(0,5))}</section>`:'')(recs.filter(r=>r.list==='s'))}
   <section class="b"><h2>Nadel</h2><p>${num(h,1)} von ${num(needle.limit)} Stunden${h>=needle.limit?'. Zeit für eine neue Nadel.':''}</p><progress max="${needle.limit}" value="${Math.min(h,needle.limit)}" style="margin-bottom:12px"></progress><details><summary>Nadel einstellen</summary><form id="nf"><div class="two"><label class="field"><span>Wechsel nach Stunden</span><input name="limit" type="number" min="1" max="5000" value="${needle.limit}" required></label><label class="field"><span>Schon vorher gelaufen</span><input name="base" type="number" min="0" max="5000" step="0.1" value="${Math.round(needle.base*10)/10}" required></label></div><p class="mute small">Üblich sind je nach Schliff etwa 300 bis 1.000 Stunden. Genaueres sagt der Hersteller.</p><button class="btn sec wide">Einstellungen speichern</button></form><button class="btn bad wide" id="nn" style="margin-top:10px">Nadel gewechselt</button></details></section>
   <section class="b"><h2>Home Assistant</h2><p>${ha?'Die App meldet die laufende Platte an dein Home Assistant.':'Zeigt die laufende Platte auf deinem Dashboard und erinnert auch bei gesperrtem Handy ans Umdrehen.'}</p><form id="hf"><label class="field"><span>Adresse von Home Assistant (mit https)</span><input id="hu" type="url" inputmode="url" value="${esc(ha)}" placeholder="https://homeassistant.dein-netz.ts.net"></label><button class="btn sec wide">Adresse speichern</button></form>${ha?`<button class="btn sec wide" id="ht" style="margin-top:10px">Testmeldung senden</button><details style="margin-top:12px"><summary>Einrichtung in Home Assistant</summary><p style="margin-top:8px">1. Diesen Block in die configuration.yaml einfügen und neu starten. Gibt es dort schon „template:“ oder „automation:“, nur die eingerückten Teile ergänzen.</p><pre>${esc(yaml())}</pre><button class="btn sec wide" data-copy="y">Block kopieren</button><p style="margin-top:14px">2. Auf dem Dashboard eine Karte „Manuell“ mit diesem Inhalt anlegen.</p><pre>${esc(card())}</pre><button class="btn sec wide" data-copy="c">Karte kopieren</button></details>`:''}<div id="p4" aria-live="polite"></div></section>`;
 }
@@ -512,6 +540,93 @@ function plusInit(msg){
     if(!cfg.get('haid'))cfg.set('haid','rille-'+[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join(''));cfg.set('ha',u.origin);re();toast('Adresse gespeichert')};
   if($('#ht'))$('#ht').onclick=async()=>{const t={title:'Testplatte',artist:'Rille'},old=now;now=now||{side:'A',end:Date.now()+12e4};const p=hook('playing',t,1);now=old;try{await p;msg('#p4','Gesendet. Steht jetzt „Testplatte“ in Home Assistant, klappt alles.')}catch{msg('#p4','Home Assistant ist unter dieser Adresse nicht erreichbar.',1)}};
   $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy==='y'?yaml():card());toast('Kopiert')}catch{toast('Kopieren ging nicht. Markiere den Text von Hand.')}});
+}
+/* ---------- Genres in sinnvoller Nachbarschaft ---------- */
+const GDE={'Classical':'Klassik','Stage & Screen':'Soundtrack','Hip Hop':'Hip-Hop','Folk, World, & Country':'Folk / Country','Brass & Military':'Blasmusik',"Children's":'Kinder','Non-Music':'Sprache und Hörspiel'};
+const GSTD=['Classical','Stage & Screen','Jazz','Blues','Funk / Soul','Hip Hop','Reggae','Latin','Electronic','Pop','Rock','Folk, World, & Country','Brass & Military',"Children's",'Non-Music'];
+const STY=['Blues Rock','Psychedelic Rock','Acid Rock','Rock & Roll','Rockabilly','Garage Rock','Classic Rock','Hard Rock','Heavy Metal','Thrash','Punk','Grunge','Alternative Rock','Indie Rock','Prog Rock','Symphonic Rock','Krautrock','Art Rock','AOR','Soft Rock','Pop Rock','New Wave','Synth-pop','Deutschrock','Folk Rock','Country Rock','Country'];
+const gname=g=>g?GDE[g]||g:'Ohne Genre';
+const gorder=()=>{const o=jget('genres',[]).filter(g=>typeof g==='string'),l=[...new Set([...(o.length?o:GSTD),...GSTD])];uniq(recs,r=>r.genres).forEach(g=>l.includes(g)||l.push(g));return l};
+// Hauptgenre je Künstler, damit seine Platten zusammenbleiben; side zeigt, zu welchem Nachbarn er neigt
+function genreMap(){
+  const ord=gorder(),by=new Map();
+  for(const r of recs){const k=norm(r.artist);if(!by.has(k))by.set(k,{g:new Map(),s:new Map()});const e=by.get(k);
+    r.genres.forEach((g,i)=>{const x=e.g.get(g)||{n:0,f:0};x.n++;if(!i)x.f++;e.g.set(g,x)});r.styles.forEach((s,i)=>e.s.set(s,(e.s.get(s)||0)+1-i/100))}
+  for(const e of by.values()){const l=[...e.g].sort((a,b)=>b[1].n-a[1].n||b[1].f-a[1].f||ord.indexOf(a[0])-ord.indexOf(b[0]));
+    e.main=l[0]?.[0]||'';e.i=e.main?ord.indexOf(e.main):999;let w=0,n=0;l.forEach(([g,x])=>{w+=ord.indexOf(g)*x.n;n+=x.n});e.side=n?Math.sign(Math.round((w/n-e.i)*100)):0;
+    e.style=[...e.s].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';const si=STY.indexOf(e.style);e.si=si<0?(e.style?98:99):si}
+  return r=>by.get(norm(r.artist));
+}
+const byArtist=(a,b)=>cmp(sortKey(a.artist),sortKey(b.artist))||(a.year||'9').localeCompare(b.year||'9')||cmp(a.title,b.title);
+function byGenre(){const m=genreMap();return(a,b)=>{const x=m(a),y=m(b);return x===y?byArtist(a,b):x.i-y.i||x.side-y.side||x.si-y.si||cmp(x.style,y.style)||byArtist(a,b)}}
+function orderSheet(){
+  const el=sheet('',()=>views[tab]?.());let l=gorder();const have=new Set(recs.flatMap(r=>r.genres));
+  const draw=()=>{const v=l.filter(g=>have.has(g));el.innerHTML=`<h1 style="margin-bottom:8px">Reihenfolge der Genres</h1><p style="margin-bottom:12px">Was hier nebeneinander steht, steht auch im Regal nebeneinander.</p><ul class="list">${v.map((g,i)=>`<li class="logrow"><span style="flex:1;padding:12px 0">${esc(gname(g))}</span><button class="x" data-u="${i}" aria-label="${esc(gname(g))} nach oben"${i?'':' disabled'}>Hoch</button><button class="x" data-d="${i}" aria-label="${esc(gname(g))} nach unten"${i<v.length-1?'':' disabled'}>Runter</button></li>`).join('')}</ul><button class="btn sec wide" id="std" style="margin-top:16px">Standard wiederherstellen</button>`;
+    const swap=(a,b)=>{const i=l.indexOf(v[a]),j=l.indexOf(v[b]);[l[i],l[j]]=[l[j],l[i]];cfg.set('genres',JSON.stringify(l));draw()};
+    $$('[data-u]',el).forEach(b=>b.onclick=()=>swap(+b.dataset.u,+b.dataset.u-1));$$('[data-d]',el).forEach(b=>b.onclick=()=>swap(+b.dataset.d,+b.dataset.d+1));$('#std',el).onclick=()=>{cfg.set('genres','');l=gorder();draw()}};draw();
+}
+function arrangeSheet(){
+  const S=recs.filter(r=>r.list==='s'),P=[...uniq(S,r=>r.place),...(S.some(r=>!r.place)?['']:[])];let pl=P.includes(ui.place)&&ui.place?ui.place:P[0],done=new Set();
+  const el=sheet('',()=>views[tab]?.());
+  const draw=()=>{const m=genreMap(),l=S.filter(r=>r.place===pl).sort(byGenre());let g=null;
+    el.innerHTML=`<h1 style="margin-bottom:8px">Fach einräumen</h1><p style="margin-bottom:12px">Räum dein Regal von links nach rechts so um und hake ab, was steht. Die Positionen ändern sich erst, wenn du unten bestätigst.</p>${P.length>1?`<label class="field"><span>Fach</span><select id="pl">${P.map(p=>`<option value="${esc(p)}"${p===pl?' selected':''}>${esc(p||'Ohne Regalplatz')}</option>`).join('')}</select></label>`:''}${pl?'':'<label class="field"><span>Name für dieses Fach</span><input id="pn" placeholder="z. B. Fach 1"></label>'}
+    <ol class="arr">${l.map((r,i)=>{const h=m(r).main;const x=h!==g?`<li class="gh">${esc(gname(h))}</li>`:'';g=h;return x+`<li><label><input type="checkbox" data-k="${r.id}"${done.has(r.id)?' checked':''}><b>${i+1}</b><span>${esc(r.title)}<br><span class="mute small">${esc(r.artist)}${r.pos&&+r.pos!==i+1?`, bisher Platz ${esc(r.pos)}`:''}</span></span></label></li>`}).join('')}</ol><button class="btn wide" id="ok" style="margin-top:16px">Positionen übernehmen</button>`;
+    if($('#pl',el))$('#pl',el).onchange=e=>{pl=e.target.value;done.clear();draw()};$$('[data-k]',el).forEach(c=>c.onchange=()=>c.checked?done.add(c.dataset.k):done.delete(c.dataset.k));
+    $('#ok',el).onclick=async()=>{const n=pl||$('#pn',el).value.trim();if(!n){toast('Gib dem Fach einen Namen');$('#pn',el).focus();return}l.forEach((r,i)=>{r.place=n;r.pos=String(i+1)});await save(...l);toast('Positionen übernommen');history.back()}};draw();
+}
+/* ---------- Mehrere bearbeiten ---------- */
+let pick=null;
+function bulkSheet(){
+  const l=recs.filter(r=>pick.has(r.id)),el=sheet(`<h1 style="margin-bottom:8px">${l.length} ${l.length===1?'Platte':'Platten'} bearbeiten</h1><p style="margin-bottom:14px">Leere Felder bleiben unverändert.</p><form><label class="field"><span>Regalplatz</span><input name="place" list="bpl"></label><datalist id="bpl">${uniq(recs,x=>x.place).map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${tagField({tags:[]}).replace('Stimmungen (mit Komma trennen)','Stimmungen hinzufügen')}<label class="field"><span>Stimmungen entfernen</span><input name="rem" placeholder="mit Komma trennen"></label><div class="two"><label class="field"><span>Zustand Platte</span><select name="media">${opts(COND,'').replace('Keine Angabe','Unverändert')}</select></label><label class="field"><span>Zustand Hülle</span><select name="sleeve">${opts(SCOND,'').replace('Keine Angabe','Unverändert')}</select></label></div><label class="check"><input type="checkbox" id="bw"> Heute gewaschen</label><button class="btn wide" style="margin-top:10px">Änderungen speichern</button></form><button class="btn bad wide" id="bd" style="margin-top:26px">Ausgewählte entfernen</button>`,()=>views[tab]?.());
+  $('form',el).onsubmit=async e=>{e.preventDefault();const f=read(e.target,{}),rem=splitTags(f.rem);for(const r of l){if(f.place&&f.place!==r.place){r.place=f.place;r.pos=''}r.tags=[...new Set([...r.tags,...f.tags])].filter(t=>!rem.includes(t));if(f.media)r.media=f.media;if(f.sleeve)r.sleeve=f.sleeve;if($('#bw',el).checked&&!r.washes.includes(today()))r.washes.push(today())}await save(...l);pick=null;toast('Änderungen gespeichert');history.back()};
+  twice($('#bd',el),`Wirklich ${l.length} entfernen?`,async()=>{for(const r of l)await drop(r.id);pick=null;toast('Entfernt');history.back()});
+}
+/* ---------- Sterne, Lieblingssongs, Verlauf ---------- */
+const starHTML=r=>`<div class="stars" role="group" aria-label="Bewertung">${[1,2,3,4,5].map(n=>`<button data-st="${n}" aria-pressed="${n<=r.rating}" aria-label="${n} ${n===1?'Stern':'Sterne'}"><svg viewBox="0 0 24 24"><path d="M12 3l2.800 5.900 6.400.8-4.700 4.500 1.200 6.400L12 17.500 6.300 20.600l1.200-6.400L2.800 9.700l6.400-.8z"/></svg></button>`).join('')}</div>`;
+const fk=t=>t.p+'|'+t.t;
+const playsHTML=r=>{const l=[...r.plays.map(p=>({t:p.t,k:'p',x:'Gehört'})),...r.washes.map(d=>({t:Date.parse(d+'T12:00'),k:'w',x:'Gewaschen',d}))].sort((a,b)=>b.t-a.t);
+  return`<details id="hist"><summary>Verlauf und Nachtragen</summary><div class="two"><label class="field"><span>Was</span><select id="hk"><option value="p">Gehört</option><option value="w">Gewaschen</option></select></label><label class="field"><span>Wann</span><input type="date" id="hd" max="${today()}" value="${today()}"></label></div><button type="button" class="btn sec wide" id="ha">Eintragen</button>${l.length?`<ul class="list" style="margin-top:10px">${l.slice(0,40).map(x=>`<li class="logrow"><span style="flex:1;padding:10px 0">${x.x}, ${day(x.t)}</span><button type="button" class="x" data-hx="${x.k}|${x.d||x.t}">Löschen</button></li>`).join('')}</ul>`:''}</details>`};
+const sinceWash=r=>{const w=r.washes.length?Date.parse(r.washes.slice().sort().pop()+'T23:59'):0;return r.plays.filter(p=>p.t>w).length};
+function extrasInit(r,el,draw){
+  const keep=async()=>{const o=$('#hist',el)?.open;await save(r);draw();if(o)$('#hist',el).open=true};
+  $$('[data-st]',el).forEach(b=>b.onclick=async()=>{const n=+b.dataset.st;r.rating=r.rating===n?0:n;$$('[data-st]',el).forEach(x=>x.setAttribute('aria-pressed',+x.dataset.st<=r.rating));await save(r)});
+  $$('[data-fv]',el).forEach(b=>b.onclick=async()=>{const k=fk(r.tracks[b.dataset.fv]),on=!r.favs.includes(k);r.favs=on?[...r.favs,k]:r.favs.filter(x=>x!==k);b.setAttribute('aria-pressed',on);await save(r)});
+  if($('#wa',el))$('#wa',el).onclick=async()=>{read($('form',el),r);if(!r.washes.includes(today()))r.washes.push(today());await keep();toast('Als gewaschen eingetragen')};
+  if($('#ha',el))$('#ha',el).onclick=async()=>{const d=$('#hd',el).value;if(!d||d>today()){toast('Wähle ein Datum bis heute');return}read($('form',el),r);if($('#hk',el).value==='w'){if(!r.washes.includes(d))r.washes.push(d)}else r.plays.push({t:d===today()?Date.now():Date.parse(d+'T20:00'),m:totalMin(r)});await keep();toast('Eingetragen')};
+  $$('[data-hx]',el).forEach(b=>twice(b,'Sicher?',async()=>{const[k,v]=b.dataset.hx.split('|');read($('form',el),r);if(k==='w')r.washes=r.washes.filter(x=>x!==v);else{const i=r.plays.findIndex(p=>p.t===+v);if(i>=0)r.plays.splice(i,1)}await keep()}));
+}
+const spotify=r=>'https://open.spotify.com/search/'+encodeURIComponent(r.artist+' '+r.title.replace(/\s*\(.*?\)/g,''));
+const offers=r=>`https://www.discogs.com/sell/release/${+r.discogsId}?sort=price%2Casc`;
+/* ---------- Sicherung ---------- */
+const DAY=864e5;
+function markDirty(){if(!cfg.get('dirty'))cfg.set('dirty',String(Date.now()))}
+const backupDue=()=>recs.length>0&&+cfg.get('dirty')>0&&Date.now()-Math.max(+cfg.get('dirty'),Date.parse(cfg.get('backup'))||0)>14*DAY&&Date.now()>+cfg.get('snooze');
+function doBackup(){const b=new Blob([JSON.stringify({app:'rille',v:3,date:new Date().toISOString(),recs,needle,genres:jget('genres',[])})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`rille-sicherung-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);cfg.set('backup',new Date().toISOString());cfg.set('dirty','');cfg.set('snooze','')}
+/* ---------- Wunschliste: Preise und Teilen ---------- */
+const hits=()=>{const h=jget('hits',{});return new Set((h.ids||[]).filter(id=>recs.some(r=>r.id===id&&r.list==='w'&&euro(r.wish))))};
+const wished=()=>recs.filter(r=>r.list==='w'&&r.discogsId&&euro(r.wish)>0);
+let pcheck=false;
+async function checkWishes(prog=()=>{}){
+  if(pcheck)return null;pcheck=true;const l=wished(),ids=[];let n=0;
+  try{for(const r of l){if(job?.stop)break;try{const d=await dg('/marketplace/stats/'+r.discogsId,{curr_abbr:'EUR'}),p=d.lowest_price;if(p&&d.num_for_sale&&(p.currency||'EUR')==='EUR'&&p.value<=euro(r.wish))ids.push(r.id)}catch(e){if(!/Fehler 404/.test(e.message))throw e}prog(++n,l.length,`${n} von ${l.length} geprüft`)}
+    cfg.set('hits',JSON.stringify({ids,day:today()}));dot();return ids.length}finally{pcheck=false}
+}
+const dot=()=>$('nav [data-t=wunsch]').classList.toggle('dot1',hits().size>0);
+async function dailyCheck(){if(!cfg.get('token')||!navigator.onLine||!wished().length||jget('hits',{}).day===today())return;try{const n=await checkWishes();if(n){toast(n===1?'Eine Platte liegt unter deinem Wunschpreis':n+' Platten liegen unter deinem Wunschpreis');if(tab==='wunsch'&&!stack.length)views.wunsch()}}catch{}}
+const waText=s=>String(s||'').replace(/[*~`]/g,'').replace(/_+/g,' ').replace(/\s+/g,' ').trim();
+function wishText(l,o){
+  return`🎶 *Meine Vinyl-Wunschliste*\n\n`+l.map((r,i)=>{const d=o.press?[r.year,r.country,[r.label,r.catno].filter(Boolean).join(' ')].map(waText).filter(Boolean).join(', '):'';
+    return[`${i+1}) *${waText(r.artist)}* – ${waText(r.title)}`,d&&`_${d}_`,o.price&&euro(r.wish)?`Bis ${euro(r.wish).toLocaleString('de-DE',{minimumFractionDigits:euro(r.wish)%1?2:0,maximumFractionDigits:2})} €`:'',o.link&&r.discogsId?`https://www.discogs.com/release/${+r.discogsId}`:''].filter(Boolean).join('\n')}).join('\n\n')+(o.link&&l.some(r=>r.discogsId)?'\n\nDie Links zeigen genau die Ausgabe, die ich suche.':'');
+}
+function shareSheet(){
+  const all=recs.filter(r=>r.list==='w').sort(byArtist),out=new Set(),o={press:true,link:true,price:false};
+  const el=sheet(`<h1 style="margin-bottom:12px">Wunschliste teilen</h1><button class="btn wide" id="sh">Teilen</button><a class="btn sec wide" id="wa1" target="_blank" rel="noopener" style="margin-top:10px;text-decoration:none">Direkt in WhatsApp öffnen</a><button class="btn sec wide" id="cp" style="margin-top:10px">Text kopieren</button>
+  <div style="margin:18px 0">${[['press','Jahr, Land und Katalognummer'],['link','Discogs-Links'],['price','Wunschpreise']].map(([k,t])=>`<label class="check"><input type="checkbox" data-o="${k}"${o[k]?' checked':''}> ${t}</label>`).join('')}</div>
+  <h2>Vorschau</h2><div id="wv" class="wv"></div><details style="margin-top:12px"><summary>Platten auswählen</summary>${all.map(r=>`<label class="check"><input type="checkbox" data-w="${r.id}" checked> <span>${esc(r.artist)}: ${esc(r.title)}</span></label>`).join('')}</details>`);
+  let txt='';const draw=()=>{const l=all.filter(r=>!out.has(r.id));txt=wishText(l,o);$('#wv',el).innerHTML=esc(txt).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/^_([^\n]+)_$/gm,'<i>$1</i>');$('#wa1',el).href='https://wa.me/?text='+encodeURIComponent(txt);$('#sh',el).disabled=$('#cp',el).disabled=!l.length;$('#wa1',el).hidden=!l.length};draw();
+  $$('[data-o]',el).forEach(c=>c.onchange=()=>{o[c.dataset.o]=c.checked;draw()});$$('[data-w]',el).forEach(c=>c.onchange=()=>{c.checked?out.delete(c.dataset.w):out.add(c.dataset.w);draw()});
+  const copy=async()=>{try{await navigator.clipboard.writeText(txt);toast('Text kopiert')}catch{toast('Kopieren ging nicht')}};$('#cp',el).onclick=copy;
+  $('#sh',el).onclick=async()=>{if(!navigator.share)return copy();try{await navigator.share({text:txt})}catch(e){if(e.name!=='AbortError')copy()}};
 }
 /* ---------- Import ---------- */
 function parseCSV(t){t=t.replace(/^\uFEFF/,'');const head=t.slice(0,(t+'\n').indexOf('\n')),sep=head.split(';').length>head.split(',').length?';':',';const out=[];let row=[],c='',q=false;
@@ -529,7 +644,7 @@ function csvRecs(t,name){
   if(h.includes('discogsreleaseid')&&h.includes('albumtitle'))return scannerRecs(rows,at,name);
   if(!h.includes('release_id')||!h.includes('title'))throw Error('Diese Datei kennt die App nicht. Sie liest CSV-Dateien aus Discogs und Record Scanner.');
   const list=h.includes('collectionfolder')||h.includes('collection media condition')?'s':'w';
-  return rows.map(r=>({list,discogsId:parseInt(at(r,'release_id'))||null,artist:clean(at(r,'artist')),title:at(r,'title'),label:clean(at(r,'label').split(', ')[0]),catno:at(r,'catalog#').split(', ')[0],format:at(r,'format').replace(/^(\d+)x/,'$1× '),year:(at(r,'released').match(/\d{4}/)||[''])[0].replace('0000',''),folder:at(r,'collectionfolder').replace(/^Uncategorized$/i,''),added:at(r,'date added').slice(0,10),media:cond(at(r,'collection media condition')),sleeve:cond(at(r,'collection sleeve condition')),notes:at(r,'collection notes','notes')})).filter(r=>r.title);
+  return rows.map(r=>({list,discogsId:parseInt(at(r,'release_id'))||null,artist:clean(at(r,'artist')),title:at(r,'title'),label:clean(at(r,'label').split(', ')[0]),catno:at(r,'catalog#').split(', ')[0],format:at(r,'format').replace(/^(\d+)x/,'$1× '),year:(at(r,'released').match(/\d{4}/)||[''])[0].replace('0000',''),rating:+at(r,'rating')||0,folder:at(r,'collectionfolder').replace(/^Uncategorized$/i,''),added:at(r,'date added').slice(0,10),media:cond(at(r,'collection media condition')),sleeve:cond(at(r,'collection sleeve condition')),notes:at(r,'collection notes','notes')})).filter(r=>r.title);
 }
 // n-tes Exemplar im Import gehört zum n-ten vorhandenen Exemplar: erneuter Import erzeugt keine Doppelten
 async function importRecs(l){
@@ -547,7 +662,7 @@ async function fromDiscogs(list,prog){
   for(let n=1,pages=1;n<=pages;n++){if(job?.stop)break;
     const d=await dg(p+(list==='s'?'/collection/folders/0/releases':'/wants'),{per_page:100,page:n});pages=d.pagination.pages;
     for(const x of(d.releases||d.wants)){const note=i=>Array.isArray(x.notes)?x.notes.find(y=>y.field_id===i)?.value||'':'';
-      out.push({list,...fromBasic(x.basic_information),folder:x.folder_id>1?folders[x.folder_id]||'':'',added:(x.date_added||'').slice(0,10),media:cond(note(1)),sleeve:cond(note(2)),notes:Array.isArray(x.notes)?note(3):x.notes||''})}
+      out.push({list,...fromBasic(x.basic_information),rating:+x.rating||0,folder:x.folder_id>1?folders[x.folder_id]||'':'',added:(x.date_added||'').slice(0,10),media:cond(note(1)),sleeve:cond(note(2)),notes:Array.isArray(x.notes)?note(3):x.notes||''})}
     prog(n,pages)}
   return importRecs(out);
 }
@@ -578,16 +693,16 @@ function moreView(){
   if($('#co'))$('#co').onclick=()=>work('#p5',storeCovers);if($('#cx'))twice($('#cx'),'Wirklich löschen?',async()=>{if(job){toast('Es läuft schon ein Import');return}await caches.delete(CC);offl.clear();const y=scrollY;moreView();scrollTo(0,y);toast('Cover gelöscht')});
   if($('#ep'))twice($('#ep'),`Bei ${estOnly().length} Platten übernehmen?`,async()=>{const l=estOnly();l.forEach(r=>{r.price=r.est;r.est=r.estAt=''});await save(...l);const y=scrollY;moreView();scrollTo(0,y);toast('Als Kaufpreise übernommen')});
   if($('#ld'))$('#ld').onclick=()=>work('#p2',enrich);
-  $('#bs').onclick=()=>{const b=new Blob([JSON.stringify({app:'rille',v:2,date:new Date().toISOString(),recs,needle})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`rille-sicherung-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);cfg.set('backup',new Date().toISOString());moreView();msg('#p3','Sicherung liegt in deinen Downloads. Discogs-Token und Offline-Cover sind nicht enthalten.')};
+  $('#bs').onclick=()=>{doBackup();moreView();msg('#p3','Sicherung liegt in deinen Downloads. Discogs-Token und Offline-Cover sind nicht enthalten.')};
   $('#br').onclick=()=>$('#bf').click();$('#bf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let d;try{d=JSON.parse(await f.text())}catch{}if(d?.app!=='rille'||!Array.isArray(d.recs))throw Error('Das ist keine Sicherung dieser App.');
     const l=d.recs.filter(r=>r&&typeof r.title==='string'&&/^\w+$/.test(r.id)).map(r=>{const c={...blank(),...r};for(const k of['genres','styles'])if(!Array.isArray(c[k]))c[k]=[];if(c.tracks&&!Array.isArray(c.tracks))c.tracks=null;if(c.photo&&!/^data:image\/jpeg;base64,/.test(c.photo))c.photo='';c.year=String(c.year||'');return normRec(c)});
     $('#p3').innerHTML=`<div class="note"><p>Die Sicherung enthält ${l.length} Platten. Sie ersetzt die ${recs.length} Platten auf diesem Gerät.</p><button class="btn bad" id="ok" style="margin-top:8px">Jetzt ersetzen</button></div>`;
-    $('#ok').onclick=async()=>{await tx(s=>{s.clear();l.forEach(r=>s.put(r))});recs=l;if(d.needle)needle={since:+d.needle.since||0,base:+d.needle.base||0,limit:+d.needle.limit||500,name:''};saveNeedle();if(now&&!playing())setNow(null);moreView();msg('#p3',`${l.length} Platten eingespielt.`)}}catch(x){msg('#p3',x.message,1)}};
+    $('#ok').onclick=async()=>{await tx(s=>{s.clear();l.forEach(r=>s.put(r))});recs=l;if(d.needle)needle={since:+d.needle.since||0,base:+d.needle.base||0,limit:+d.needle.limit||500,name:''};saveNeedle();if(Array.isArray(d.genres))cfg.set('genres',d.genres.length?JSON.stringify(d.genres.filter(g=>typeof g==='string')):'');if(now&&!playing())setNow(null);cfg.set('dirty','');dot();moreView();msg('#p3',`${l.length} Platten eingespielt.`)}}catch(x){msg('#p3',x.message,1)}};
 }
 /* ---------- Start ---------- */
 (async()=>{$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   try{db=await openDB();recs=(await loadAll()).map(normRec);await loadOffl()}catch{$('main').innerHTML='<div class="page"><h1>Speicher gesperrt</h1><p>Der Browser erlaubt hier keinen Speicher. Öffne die App nicht im Inkognito-Modus.</p></div>';return}
-  $('#nowbar').onclick=player;go('regal');if(now&&!playing())setNow(null);bar();awake();
+  $('#nowbar').onclick=player;go('regal');if(now&&!playing())setNow(null);bar();awake();dot();setTimeout(dailyCheck,window.GAP===0?0:4000);
   const pid=new URLSearchParams(location.search).get('p');if(pid){history.replaceState(null,'',location.pathname);recs.some(r=>r.id===pid)?detail(pid):toast('Diese Platte gibt es hier nicht mehr')}
   navigator.storage?.persist?.();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
