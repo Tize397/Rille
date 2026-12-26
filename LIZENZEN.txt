@@ -1,0 +1,5 @@
+Rille nutzt diese freien Bausteine:
+- ONNX Runtime Web (ocr.min.js, ocr-loader.js, ocr.wasm), Microsoft, MIT-Lizenz: https://github.com/microsoft/onnxruntime
+- PaddleOCR-Modelle (ocr-find.onnx, ocr-read.onnx), PaddlePaddle, Apache-Lizenz 2.0: https://github.com/PaddlePaddle/PaddleOCR und https://www.apache.org/licenses/LICENSE-2.0
+- ZXing for JavaScript (zxing.min.js), Apache-Lizenz 2.0: https://github.com/zxing-js/library
+- Schriften Barlow und Barlow Condensed, SIL Open Font License 1.1: https://github.com/jpt/barlow
