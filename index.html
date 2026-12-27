@@ -226,6 +226,23 @@ nav button{position:relative}nav .dot1:after{content:"";position:absolute;top:9p
 input[type=file]{width:100%;min-width:0}
 .acc>summary:after{margin-right:4px}
 [data-fs=xl] .pickbar{flex-wrap:wrap}[data-fs=xl] .pickbar strong{flex:1 1 100%;padding-top:6px}[data-fs=xl] .pickbar button{padding-left:0;padding-right:16px}
+
+/* Plattenspieler */
+.tt{position:relative;width:100%;max-width:440px;margin:4px auto 0;aspect-ratio:361/300;border-radius:9px;background:linear-gradient(#fff5,#fff0 3px),linear-gradient(0deg,#0004,#0000 7px),var(--gh),var(--w,#dcbd8b);box-shadow:0 12px 22px #0005,0 2px 4px #0005}
+.tt svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pl{position:absolute;left:3.9%;top:5.5%;width:73.5%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#777 0 1.5deg,#2c2c2c 1.5deg 3deg);box-shadow:0 3px 9px #0008}
+.pl:before{content:"";position:absolute;inset:2%;border-radius:50%;background:#1d1d1d}
+.rec{position:absolute;inset:3.5%;border-radius:50%;background:radial-gradient(circle closest-side,#0000 48.8%,#0006 49.5% 50.5%,#0000 51.2%),repeating-radial-gradient(circle,#ffffff0d 0 .5px,#0000 .8px 1.7px,#0005 2px 2.4px),var(--v);animation:ttsp var(--sp,1.8s) linear infinite paused}
+.rec.mar{background:radial-gradient(circle closest-side,#0000 48.8%,#0006 49.5% 50.5%,#0000 51.2%),repeating-radial-gradient(circle,#ffffff0d 0 .5px,#0000 .8px 1.7px,#0004 2px 2.4px),conic-gradient(from 10deg,#fff8,#fff0 9%,#fff6 14%,#fff0 26%,#fff9 33%,#fff1 41%,#fff7 52%,#fff0 60%,#fff8 71%,#fff0 80%,#fff5 90%,#fff8),var(--v)}
+.tt.on .rec{animation-play-state:running}
+.rec b{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,#0000 0 4%,#fff1 6%,#0000 9% 53%,#ffffff0d 56%,#0000 59%)}
+.rec i{position:absolute;inset:31.5%;border-radius:50%;background-color:var(--c);color:var(--f);background-size:cover;background-position:center;box-shadow:0 0 0 1px #0006;overflow:hidden}
+.rec i span{position:absolute;inset:12% 14% 56%;display:grid;place-items:end center;text-align:center;font:600 11px/1.05 "Barlow Condensed",sans-serif;overflow:hidden}
+.rec i:after{content:"";position:absolute;inset:46.5%;border-radius:50%;background:#d9dcdc;box-shadow:0 0 0 1px #0009,inset 0 0 2px #000}
+.sh{position:absolute;inset:3.5%;border-radius:50%;background:conic-gradient(from 35deg,#0000 0 4%,#ffffff30 9%,#0000 15% 53%,#ffffff26 59%,#0000 65%);-webkit-mask:radial-gradient(circle closest-side,#0000 0 37%,#000 38%);mask:radial-gradient(circle closest-side,#0000 0 37%,#000 38%)}
+@keyframes ttsp{to{transform:rotate(360deg)}}
+#arm{transform-box:view-box;transform-origin:318px 62px;transform:rotate(93deg)}
+.led{fill:#6b2a1d}.on .led{fill:#ff5a36}.rpm{font:600 13px "Barlow Condensed",sans-serif;fill:#0009}.w-nuss .rpm,.w-schwarz .rpm{fill:#fffb}
 </style></head><body><main></main>
 <button id="nowbar" hidden aria-label="Laufende Platte öffnen"></button><nav aria-label="Hauptmenü"><div>
 <button data-t="regal"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 4v16M9 4v16M13 4v16M16 5l4 14"/></svg>Sammlung</button>
@@ -234,7 +251,7 @@ input[type=file]{width:100%;min-width:0}
 <button data-t="hoeren"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 6a6 6 0 0 1 6 6"/></svg>Hören</button>
 <button data-t="mehr"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button>
 </div></nav><div id="toast" role="status" hidden></div><script>'use strict';
-const VERSION='1.8.0';
+const VERSION='1.9.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -400,7 +417,7 @@ async function detail(id){
   const y=scrollY,el=sheet('',()=>{if(tab==='scan')return;views[tab]();scrollTo(0,y)});
   if(!window.OPEN)for(const k of['d-own','d-more','d-all','d-fav'])openAcc.delete(k);
   let intro=true;const bk=lk('back')==='1',fold=(k,t,h)=>bk&&h?accO(k,t)+h+accC:h,mine=()=>[[r.media,r.sleeve].filter(Boolean).join(' / '),r.place&&r.place+(r.pos?', Platz '+r.pos:''),r.price&&r.price+' €',r.lentTo&&'verliehen'].filter(Boolean).join(', ');
-  const draw=()=>{const sd=$('.flip',el)?.dataset.side;el.innerHTML=`${bk?sleeveHTML(r,intro):heroHTML(r)}${r.list==='s'?`<button class="btn wide" id="on">${now?.id===r.id?'Läuft gerade, Timer öffnen':'Auflegen'}</button><p class="mute small" style="margin:8px 0 18px">${r.plays.length?`${r.plays.length}-mal gehört, zuletzt am ${day(lastPlay(r))}`:'Noch nicht im Hörtagebuch'}. ${r.washes.length?'Zuletzt gewaschen am '+day(Date.parse(r.washes.slice().sort().pop()+'T12:00')):'Noch nie gewaschen'}.</p>${starHTML(r)}<div class="row" style="margin:14px 0 18px"><button class="btn sec" id="wa">Heute gewaschen</button><a class="btn sec" href="${esc(spotify(r))}" target="_blank" rel="noopener">In Spotify suchen</a></div>`:`<div style="margin-bottom:14px"><a class="btn sec wide" href="${esc(spotify(r))}" target="_blank" rel="noopener">In Spotify suchen</a></div>`}${fold('d-all','Alle Angaben',facts(r))}${r.list==='w'?`<button class="btn wide" id="buy" style="margin-bottom:20px">Gekauft, ins Regal stellen</button>`:''}
+  const draw=()=>{const sd=$('.flip',el)?.dataset.side;el.innerHTML=`${bk?sleeveHTML(r,intro):heroHTML(r)}${r.list==='s'?`<button class="btn wide" id="on">${running(r)?'Läuft gerade, Timer öffnen':'Auflegen'}</button><p class="mute small" style="margin:8px 0 18px">${r.plays.length?`${r.plays.length}-mal gehört, zuletzt am ${day(lastPlay(r))}`:'Noch nicht im Hörtagebuch'}. ${r.washes.length?'Zuletzt gewaschen am '+day(Date.parse(r.washes.slice().sort().pop()+'T12:00')):'Noch nie gewaschen'}.</p>${starHTML(r)}<div class="row" style="margin:14px 0 18px"><button class="btn sec" id="wa">Heute gewaschen</button><a class="btn sec" href="${esc(spotify(r))}" target="_blank" rel="noopener">In Spotify suchen</a></div>`:`<div style="margin-bottom:14px"><a class="btn sec wide" href="${esc(spotify(r))}" target="_blank" rel="noopener">In Spotify suchen</a></div>`}${fold('d-all','Alle Angaben',facts(r))}${r.list==='w'?`<button class="btn wide" id="buy" style="margin-bottom:20px">Gekauft, ins Regal stellen</button>`:''}
     ${accO('d-own','Meine Angaben',mine(),r.list==='w')}<form>${own(r)}${r.list==='s'?`<div class="two"><label class="field"><span>Verliehen an</span><input name="lentTo" value="${esc(r.lentTo)}"></label><label class="field"><span>Verliehen seit</span><input name="lentAt" type="date" value="${esc(r.lentAt)}"></label></div>`:`<label class="field"><span>Wunschpreis in € (ohne Versand)</span><input name="wish" inputmode="decimal" value="${esc(r.wish)}"></label>`}<button class="btn wide">Änderungen speichern</button></form>${accC}${r.list==='s'?playsHTML(r):''}${fold('d-fav','Lieblingssongs markieren',tracksHTML(r.tracks,r))}<div id="st"></div>
     ${accO('d-more','Weitere Aktionen','',r.list==='w')}${r.discogsId?`<p style="margin-bottom:16px"><a href="https://www.discogs.com/release/${+r.discogsId}" target="_blank" rel="noopener">Auf Discogs ansehen</a></p>`:''}
     <div id="pr"></div><div class="row" style="margin-bottom:10px">${r.discogsId?'<button class="btn sec" id="prb">Preis prüfen</button>':''}${'NDEFReader'in window&&r.list==='s'?'<button class="btn sec" id="nfc">NFC-Sticker beschreiben</button>':''}</div><div class="row"><button class="btn sec" id="edit">Angaben bearbeiten</button><button class="btn bad" id="del">Entfernen</button></div>${accC}`;
@@ -499,8 +516,10 @@ function startSide(r,side,min){
   try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}catch{}
   setNow({id:r.id,side,min,end:Date.now()+min*6e4,rang:false});awake();hook('playing',r);
 }
+// Läuft die Platte noch (oder wurde gerade erst fertig), öffnet sich nur der Timer; sonst zählt es als neues Auflegen
+const GAPMS=45*6e4,running=r=>!!now&&now.id===r.id&&Date.now()<now.end+(nextSide(r)?GAPMS:0);
 async function putOn(r){
-  if(now?.id!==r.id){r.plays.push({t:Date.now(),m:totalMin(r)});await save(r);const s=sidesOf(r)[0];startSide(r,s.k,s.min)}
+  if(!running(r)){r.plays.push({t:Date.now(),m:totalMin(r)});await save(r);const s=sidesOf(r)[0];startSide(r,s.k,s.min)}
   player();
 }
 function ring(r){
@@ -514,23 +533,40 @@ const nextSide=r=>{const l=sidesOf(r);return l[l.findIndex(s=>s.k===now.side)+1]
 const rest=()=>Math.max(0,Math.ceil((now.end-Date.now())/1e3));
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function bar(){const b=$('#nowbar'),r=playing();document.body.classList.toggle('hasnow',!!r);b.hidden=!r;if(r)b.innerHTML=`<span class="dot" style="${color(r)}"></span><span><strong>${esc(r.title)}</strong></span><span id="nbt"></span>`,tick()}
-function tick(){const r=playing();if(!r)return;const s=rest(),t=s?mmss(s):'Zu Ende';
-  if($('#nbt'))$('#nbt').textContent=`Seite ${now.side}, ${t}`;const p=$('#ptime');if(p)p.textContent=t;
+function tick(){const r=playing();if(!r)return;if(now.rang&&Date.now()>now.end+GAPMS&&!$('#player')){setNow(null);sleepOK();return}const s=rest(),t=s?mmss(s):'Zu Ende';
+  if($('#nbt'))$('#nbt').textContent=`Seite ${now.side}, ${t}`;const p=$('#ptime');if(p){p.textContent=t;if(s)ttTick()}
   if(!s&&!now.rang){now.rang=true;cfg.set('now',JSON.stringify(now));ring(r);sleepOK();$('#player')?.redraw()}}
 setInterval(tick,1000);
 function player(){
-  if($('#player'))return;const r=playing();if(!r)return;const el=sheet('<div id="player"></div>'),box=$('#player',el);
+  if($('#player'))return;const r=playing();if(!r)return;const el=sheet('<div id="player"></div>',()=>{if(stack.length||tab==='scan')return;const y=scrollY;views[tab]();scrollTo(0,y)}),box=$('#player',el);
   box.redraw=()=>{if(!now||!playing()||!box.isConnected)return;const l=sidesOf(r),n=nextSide(r),cur=l.find(s=>s.k===now.side);
-    box.innerHTML=`<div class="pick" style="margin-top:4px"><div class="stage${now.rang?'':' spin'}" style="${color(r)}"><span class="disc"></span>${cover(r,1)}</div><div><h2>${esc(r.title)}</h2><p>${esc(r.artist)}</p></div></div>
+    box.innerHTML=`${ttHTML(r)}<div style="margin-top:20px"><h2>${esc(r.title)}</h2><p>${esc(r.artist)}</p></div>
     <p class="big" id="ptime"></p><div class="seg" role="group" aria-label="Seite">${l.map(s=>`<button data-s="${s.k}" aria-pressed="${s.k===now.side}">Seite ${s.k}</button>`).join('')}</div>
-    <label class="field" style="margin-top:16px"><span>Länge dieser Seite in Minuten${cur&&!cur.known?' (geschätzt, Zeiten fehlen in der Trackliste)':''}</span><input id="pm" type="number" min="1" max="99" value="${now.min}"></label>
-    ${n?`<button class="btn wide" id="nx">Umgedreht, Seite ${n.k} starten</button>`:''}<button class="btn sec wide" id="fin" style="margin-top:10px">Platte ist fertig</button>
-    <p class="note small">Der Bildschirm bleibt an, solange die Seite läuft und die App offen ist. Bei gesperrtem Handy meldet sich der Timer nur über Home Assistant zuverlässig.</p>`;
-    tick();$$('[data-s]',box).forEach(b=>b.onclick=()=>{const s=l.find(x=>x.k===b.dataset.s);startSide(r,s.k,s.min);box.redraw()});
+    <div style="height:16px"></div>${n?`<button class="btn wide" id="nx">Umgedreht, Seite ${n.k} starten</button>`:''}<button class="btn sec wide" id="fin" style="margin-top:10px">Platte ist fertig</button>
+    <div style="height:18px"></div>${accO('p-len','Seitenlänge',now.min+' Minuten'+(cur&&!cur.known?', geschätzt':''))}<label class="field"><span>Länge dieser Seite in Minuten${cur&&!cur.known?' (geschätzt, Zeiten fehlen in der Trackliste)':''}</span><input id="pm" type="number" min="1" max="99" value="${now.min}"></label><p class="mute small">Der Bildschirm bleibt an, solange die Seite läuft und die App offen ist. Bei gesperrtem Handy meldet sich der Timer nur über Home Assistant zuverlässig.</p>${accC}`;
+    tick();ttTick(true);$$('[data-s]',box).forEach(b=>b.onclick=()=>{const s=l.find(x=>x.k===b.dataset.s);startSide(r,s.k,s.min);box.redraw()});
     $('#pm').onchange=e=>{const m=+e.target.value;if(!(m>=1&&m<=99))return;const st=now.end-now.min*6e4;setNow({...now,min:m,end:st+m*6e4,rang:st+m*6e4<=Date.now()});awake();hook('playing',r);box.redraw()};
     if(n)$('#nx').onclick=()=>{startSide(r,n.k,n.min);box.redraw()};
     $('#fin').onclick=()=>{setNow(null);sleepOK();hook('stopped',r);history.back()}};
   box.redraw();
+}
+/* ---------- Plattenspieler ---------- */
+const VIN=[[/deep red|dark red|burgundy|oxblood|dunkelrot|weinrot/,'#6d1420'],[/turquoise|teal|cyan|türkis/,'#1787a0'],[/pink|rosa|magenta/,'#d8779f'],[/purple|violet|lila|violett/,'#5b3a86'],[/orange/,'#d5682a'],[/\bred\b|\brot/,'#b3232b'],[/green|grün/,'#2e7a4d'],[/blue|blau/,'#22569c'],[/gold/,'#b8923c'],[/yellow|gelb/,'#ddb62f'],[/brown|braun/,'#6a432b'],[/gr[ea]y|grau|silver|silber|asphalt/,'#7d8182'],[/clear|transparent|klar|crystal/,'#b9c8ca'],[/white|weiß|cream|creme/,'#e6e3da']];
+const vinyl=r=>{const m=/farbe:\s*(.+)/i.exec(r.notes),s=((m?m[1]:'')+' '+(/vinyl|lp/i.test(r.format)?r.format:'')).toLowerCase(),v=VIN.find(x=>x[0].test(s));return{c:v?v[1]:'#151515',mar:!!v&&/marble|marbled|splatter|swirl|smoke|marmor/.test(s)}};
+const rpm=r=>/\b78\s*rpm/i.test(r.format)?78:/\b45\s*rpm/i.test(r.format)?45:33;
+// Tonarm: Drehpunkt P, Plattenmitte C, Länge A; Winkel aus dem Abstand der Nadel zur Mitte
+const TT={P:[318,62],C:[146.7,149],A:184,REST:93},ttAng=d=>{const x=TT.C[0]-TT.P[0],y=TT.C[1]-TT.P[1],D=Math.hypot(x,y);return(Math.atan2(y,x)-Math.acos((D*D+TT.A*TT.A-d*d)/(2*D*TT.A)))*180/Math.PI};
+const ttPos=()=>ttAng(116-68*Math.min(1,Math.max(0,1-(now.end-Date.now())/(now.min*6e4))));
+function ttHTML(r){
+  const v=vinyl(r),b=bgs(r,1),n=rpm(r);
+  return`<div class="tt w-${lk('holz')}" role="img" aria-label="Plattenspieler mit ${esc(r.title)}" style="--v:${v.c};--sp:${(60/(n===33?100/3:n)).toFixed(3)}s"><div class="pl"><div class="rec${v.mar?' mar':''}"><b></b><i style="${color(r)}${b?esc(';background-image:'+b):''}">${b?'':`<span>${esc(r.title)}</span>`}</i></div><div class="sh"></div></div><svg viewBox="0 0 361 300" aria-hidden="true"><defs><linearGradient id="ttm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfdfd"/><stop offset=".5" stop-color="#b9c2c4"/><stop offset="1" stop-color="#6f7a7d"/></linearGradient><radialGradient id="ttk"><stop offset="0" stop-color="#f4f7f7"/><stop offset=".6" stop-color="#aab4b6"/><stop offset="1" stop-color="#5b6568"/></radialGradient></defs><circle cx="318" cy="62" r="27" fill="#0003"/><circle cx="318" cy="60" r="26" fill="url(#ttk)"/><circle cx="318" cy="60" r="18" fill="#2b3032"/><g id="arm"><rect x="280" y="55.5" width="26" height="13" rx="3" fill="#33393b"/><rect x="309" y="64.5" width="166" height="5" rx="2.5" fill="#0004"/><rect x="300" y="59.5" width="176" height="5" rx="2.5" fill="url(#ttm)"/><path d="M470 55h27l4 3v8l-4 3h-27z" fill="#24292b"/><path d="M478 69l-5 9" stroke="#c9d1d3" stroke-width="2" fill="none"/></g><circle cx="318" cy="62" r="9" fill="url(#ttk)"/><circle cx="326" cy="268" r="13" fill="url(#ttk)" stroke="#0005"/><circle class="led" cx="296" cy="268" r="3.5"/><text x="326" y="247" class="rpm" text-anchor="middle">${n}</text></svg></div>`;
+}
+function ttTick(first){
+  const t=$('.tt'),a=$('#arm');if(!t||!now)return;const on=!now.rang&&now.end>Date.now(),go=(x,s)=>{a.style.transition=`transform ${s}s ${s>1?'cubic-bezier(.5,0,.2,1)':'linear'}`;a.style.transform=`rotate(${x.toFixed(2)}deg)`};
+  if(first){const age=Date.now()-(now.end-now.min*6e4),just=on?age<2500:Date.now()-now.end<4000;
+    if(just){go(on?TT.REST:ttAng(48),0);a.getBoundingClientRect();ttTick.hold=Date.now()+1600;go(on?ttPos():TT.REST,1.5)}else{ttTick.hold=0;go(on?ttPos():TT.REST,0)}}
+  else if(on&&Date.now()>ttTick.hold)go(ttPos(),1);
+  t.classList.toggle('on',on);
 }
 /* Stimmungen antippen */
 const tagField=r=>{const a=uniq(recs,x=>x.tags);return`<label class="field" style="margin-bottom:8px"><span>Stimmungen (mit Komma trennen)</span><input name="tags" value="${esc(r.tags.join(', '))}" placeholder="z. B. Sonntagmorgen, Party"></label>${a.length?`<div class="chips">${a.map(t=>`<button type="button" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}`};
